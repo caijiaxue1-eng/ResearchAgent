@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ResearchAgent · 研究工作台</title>
+  <link rel="stylesheet" href="/workbench.css">
+  <script src="/workbench.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#task">跳到提问框</a>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="ResearchAgent 研究工作台首页">
+      <span class="brand-mark" aria-hidden="true">R</span>
+      <span>ResearchAgent <small>研究工作台</small></span>
+    </a>
+    <nav class="topbar-actions" aria-label="工作台">
+      <button id="new-conversation" class="quiet-button" type="button">新建调研</button>
+      <a class="quiet-button" href="#history">历史报告</a>
+    </nav>
+    <button id="open-settings" class="quiet-button" type="button" aria-controls="settings-drawer">
+      <i id="model-dot" class="dot" data-tone="neutral" aria-hidden="true"></i>模型设置
+    </button>
+  </header>
+
+  <main id="main" class="workspace">
+    <header class="page-heading">
+      <h1>新建调研</h1>
+      <p>提出研究问题，查看论文如何被找到、阅读和引用。</p>
+    </header>
+    <div id="busy-banner" class="banner" role="status" hidden></div>
+
+    <div class="layout">
+      <section class="card compose" aria-labelledby="compose-heading">
+        <div class="card-heading">
+          <h2 id="compose-heading">研究任务</h2>
+          <p id="conversation-title" class="conversation-title"></p>
+        </div>
+        <form id="composer" class="composer" novalidate>
+          <div id="model-warning" class="composer-warning" hidden></div>
+          <label class="form-label" for="task">研究问题</label>
+          <textarea id="task" rows="4" maxlength="1500" placeholder="例如：比较这两篇论文的实验设置，重点看数据划分和被试数量。"></textarea>
+          <div class="question-meta">
+            <p id="order-hint" class="order-hint" hidden></p>
+            <span id="task-count" class="count">0 / 1500</span>
+          </div>
+
+          <section id="sources" class="sources" aria-labelledby="sources-heading">
+            <div class="panel-head">
+              <h3 id="sources-heading">导入论文</h3>
+              <label class="upload-button" for="pdf-files">＋ 选择 PDF</label>
+              <input id="pdf-files" class="visually-hidden" type="file" accept=".pdf,application/pdf" multiple>
+            </div>
+            <div id="drop-zone" class="drop-zone">
+              <p id="upload-status" role="status">支持多选或拖入 PDF。勾选顺序就是追问时的「第几篇」。</p>
+            </div>
+            <ol id="paper-list" class="paper-list" aria-label="导入的论文"></ol>
+            <section id="carried" class="carried" hidden aria-labelledby="carried-heading">
+              <h3 id="carried-heading">上一轮报告带入的论文</h3>
+              <ol id="carried-list" class="paper-list carried-list"></ol>
+            </section>
+            <fieldset class="scope">
+              <legend>检索范围</legend>
+              <label><input type="radio" name="scope" value="online" checked> 勾选的论文 + arXiv 检索</label>
+              <label><input type="radio" name="scope" value="local"> 只用勾选的论文</label>
+            </fieldset>
+          </section>
+
+          <label class="field" for="retrieval">全文与记忆检索
+            <select id="retrieval">
+              <option value="bm25">BM25 关键词检索</option>
+              <option value="hybrid">BGE 混合检索与重排</option>
+            </select>
+          </label>
+          <p id="retrieval-hint" class="field-note" hidden>混合检索需要先安装 requirements-retrieval.txt 和本地 BGE 权重。</p>
+          <fieldset class="options">
+            <legend>额外能力</legend>
+            <label class="check"><input id="memory" type="checkbox"> 长期记忆</label>
+            <label class="check"><input id="tables" type="checkbox"> PDF 表格</label>
+            <label class="check"><input id="figures" type="checkbox"> PDF 图片与架构图</label>
+          </fieldset>
+          <details class="budget">
+            <summary>调研预算</summary>
+            <div class="budget-fields">
+              <label class="field">arXiv 检索上限<input id="max_search_requests" type="number" min="0" step="1" placeholder="默认 10"></label>
+              <label class="field">PDF 下载上限<input id="max_pdfs" type="number" min="0" step="1" placeholder="默认 8"></label>
+            </div>
+          </details>
+          <p id="form-error" class="form-error" role="alert" hidden></p>
+          <button id="submit" class="primary" type="submit">开始调研</button>
+        </form>
+      </section>
+
+      <section id="workflow" class="card thread-column" aria-labelledby="workflow-heading">
+        <div class="card-heading">
+          <h2 id="workflow-heading">执行流程</h2>
+          <p>查看各个 Agent 的任务输入、工具参数和输出。</p>
+        </div>
+        <div id="thread" class="thread" aria-live="polite"></div>
+      </section>
+    </div>
+
+    <section id="history" class="card history" aria-labelledby="history-heading">
+      <div class="card-heading"><h2 id="history-heading">历史报告</h2></div>
+      <div id="history-list" class="history-list"><p class="muted">正在读取…</p></div>
+    </section>
+  </main>
+
+  <aside id="evidence" class="evidence" aria-labelledby="evidence-heading" hidden>
+    <div class="panel-head">
+      <h2 id="evidence-heading">原文证据</h2>
+      <button id="close-evidence" class="icon-button" type="button" aria-label="关闭原文证据">关闭</button>
+    </div>
+    <div id="evidence-body" class="evidence-body"></div>
+  </aside>
+
+  <div id="scrim" class="scrim" hidden></div>
+  <section id="settings-drawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="settings-heading" hidden>
+    <div class="panel-head">
+      <h2 id="settings-heading">模型设置</h2>
+      <button class="icon-button" type="button" data-close>关闭</button>
+    </div>
+    <div class="settings-body">
+      <dl id="model-summary" class="model-summary"></dl>
+      <button id="probe-model" class="secondary" type="button">测试连接</button>
+      <p id="probe-result" class="probe-result" role="status" hidden></p>
+      <div class="settings-note">
+        <h3>如何修改</h3>
+        <p>模型配置保存在项目目录的 <code>.env</code> 文件里（可从 <code>.env.example</code> 复制）。修改后重启工作台生效。</p>
+      </div>
+    </div>
+  </section>
+</body>
+</html>

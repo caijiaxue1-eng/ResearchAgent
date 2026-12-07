@@ -1,0 +1,21 @@
+{
+  "id": "eeg-fatigue-report-v1",
+  "task": "调研基于 EEG 的驾驶疲劳识别，重点比较被试内和跨被试验证。优先引用论文全文的方法和实验结果，注明证据页码。",
+  "required_points": [
+    {
+      "id": "validation_splits",
+      "question": "被试内与跨被试实验如何划分？",
+      "full_credit": "正文说明按同一人的样本划分和按人互斥分组的区别，并给出至少一篇论文的页码证据。例如 DeltaGateNet 的第 5 页。"
+    },
+    {
+      "id": "paired_seed_vig_results",
+      "question": "同一模型在同一 SEED-VIG 数据集上的被试内与跨被试结果差多少？",
+      "full_credit": "正文并列报告 DeltaGateNet 的 81.89% 和 55.55%，指出相差 26.34 个百分点，并注明指标、证据来源和适用范围。"
+    },
+    {
+      "id": "comparability",
+      "question": "不同论文的结果在哪些条件下可比较？",
+      "full_credit": "正文结合具体例子，核对划分单位、标签粒度与指标。以 PERCLOS 0.5 二分类和 SEED-VIG 三分类作比较时，两种标签的引文都需覆盖相应定义。"
+    }
+  ]
+}

@@ -1,0 +1,218 @@
+{
+  "scope": "Pinned PDF and correct page supplied. pypdf checks are text availability checks. Docling checks an explicit caption, model row, column heading and complete cell value.",
+  "parser": "docling-2.156.0",
+  "pages": 3,
+  "pypdf_value_hits": 4,
+  "pypdf_same_line_hits": 4,
+  "docling_exact_cells": 4,
+  "docling_complete_questions": 2,
+  "question_count": 2,
+  "cell_count": 4,
+  "page_extraction_s": {
+    "2602.14071v3 page 7": 19.559,
+    "2602.14071v3 page 8": 30.003,
+    "2408.16145v2 page 6": 11.411
+  },
+  "targets": [
+    {
+      "query": "Q02",
+      "paper": "2602.14071v3",
+      "page": 7,
+      "gold": {
+        "caption_contains": "INTRA-SUBJECT EVALUATION RESULTS",
+        "row_label": "DeltaGateNet (Ours)",
+        "column_headings": [
+          "SEED-VIG",
+          "Acc ↑"
+        ],
+        "value": "81.89 ± 0.66"
+      },
+      "pypdf_value_on_page": true,
+      "pypdf_model_and_value_on_same_line": true,
+      "docling_exact_cell": true,
+      "docling_cell": {
+        "table_number": 1,
+        "row": 11,
+        "column": 2,
+        "caption": "TABLE I INTRA-SUBJECT EVALUATION RESULTS",
+        "row_labels": [
+          "DeltaGateNet (Ours)"
+        ],
+        "column_headings": [
+          "SEED-VIG",
+          "Acc ↑"
+        ],
+        "value": "81.89 ± 0.66",
+        "footnotes": [],
+        "table_bbox": {
+          "coordinates": [
+            47.761,
+            564.236,
+            563.482,
+            708.87
+          ],
+          "origin": "BOTTOMLEFT"
+        },
+        "cell_bbox": {
+          "coordinates": [
+            100.87,
+            219.516,
+            132.856,
+            225.319
+          ],
+          "origin": "TOPLEFT"
+        },
+        "preceding_section_label": "EEG Foundation Models"
+      }
+    },
+    {
+      "query": "Q02",
+      "paper": "2602.14071v3",
+      "page": 8,
+      "gold": {
+        "caption_contains": "INTER-SUBJECT EVALUATION RESULTS",
+        "row_label": "DeltaGateNet (Ours)",
+        "column_headings": [
+          "SEED-VIG",
+          "Acc ↑"
+        ],
+        "value": "55.55 ± 3.96"
+      },
+      "pypdf_value_on_page": true,
+      "pypdf_model_and_value_on_same_line": true,
+      "docling_exact_cell": true,
+      "docling_cell": {
+        "table_number": 1,
+        "row": 11,
+        "column": 2,
+        "caption": "TABLE II INTER-SUBJECT EVALUATION RESULTS",
+        "row_labels": [
+          "DeltaGateNet (Ours)"
+        ],
+        "column_headings": [
+          "SEED-VIG",
+          "Acc ↑"
+        ],
+        "value": "55.55 ± 3.96",
+        "footnotes": [],
+        "table_bbox": {
+          "coordinates": [
+            47.815,
+            565.177,
+            563.433,
+            708.791
+          ],
+          "origin": "BOTTOMLEFT"
+        },
+        "cell_bbox": {
+          "coordinates": [
+            100.651,
+            219.084,
+            132.609,
+            225.017
+          ],
+          "origin": "TOPLEFT"
+        },
+        "preceding_section_label": "EEG Foundation Models"
+      }
+    },
+    {
+      "query": "Q11",
+      "paper": "2408.16145v2",
+      "page": 6,
+      "gold": {
+        "caption_contains": "Results of different methods on SEED-VIG",
+        "row_label": "DrowzEE-G-Mamba",
+        "column_headings": [
+          "Accuracy"
+        ],
+        "value": "83.24 ± 0.24"
+      },
+      "pypdf_value_on_page": true,
+      "pypdf_model_and_value_on_same_line": true,
+      "docling_exact_cell": true,
+      "docling_cell": {
+        "table_number": 1,
+        "row": 7,
+        "column": 2,
+        "caption": "Table 1. Results of different methods on SEED-VIG dataset for driver drowsiness detection with 95% confidence interval",
+        "row_labels": [
+          "DrowzEE-G-Mamba"
+        ],
+        "column_headings": [
+          "Accuracy"
+        ],
+        "value": "83.24 ± 0.24",
+        "footnotes": [],
+        "table_bbox": {
+          "coordinates": [
+            91.971,
+            607.288,
+            262.138,
+            709.041
+          ],
+          "origin": "BOTTOMLEFT"
+        },
+        "cell_bbox": {
+          "coordinates": [
+            199.64,
+            171.209,
+            255.791,
+            179.976
+          ],
+          "origin": "TOPLEFT"
+        },
+        "preceding_section_label": ""
+      }
+    },
+    {
+      "query": "Q11",
+      "paper": "2408.16145v2",
+      "page": 6,
+      "gold": {
+        "caption_contains": "Results of different methods on SEED-VIG",
+        "row_label": "EEGNet (41)",
+        "column_headings": [
+          "Accuracy"
+        ],
+        "value": "80.74 ± 0.75"
+      },
+      "pypdf_value_on_page": true,
+      "pypdf_model_and_value_on_same_line": true,
+      "docling_exact_cell": true,
+      "docling_cell": {
+        "table_number": 1,
+        "row": 3,
+        "column": 2,
+        "caption": "Table 1. Results of different methods on SEED-VIG dataset for driver drowsiness detection with 95% confidence interval",
+        "row_labels": [
+          "EEGNet (41)"
+        ],
+        "column_headings": [
+          "Accuracy"
+        ],
+        "value": "80.74 ± 0.75",
+        "footnotes": [],
+        "table_bbox": {
+          "coordinates": [
+            91.971,
+            607.288,
+            262.138,
+            709.041
+          ],
+          "origin": "BOTTOMLEFT"
+        },
+        "cell_bbox": {
+          "coordinates": [
+            202.256,
+            118.357,
+            253.176,
+            127.154
+          ],
+          "origin": "TOPLEFT"
+        },
+        "preceding_section_label": ""
+      }
+    }
+  ]
+}
