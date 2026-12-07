@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "demo": {
+      "command": "python",
+      "args": ["tests/demo_mcp_server.py", "demo"],
+      "tools": ["search_papers"]
+    },
+    "demo2": {
+      "command": "python",
+      "args": ["tests/demo_mcp_server.py", "demo2"],
+      "tools": ["search_papers"]
+    }
+  }
+}

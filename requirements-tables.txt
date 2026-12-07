@@ -1,0 +1,2 @@
+-r requirements-research.txt
+docling==2.156.0

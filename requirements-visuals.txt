@@ -1,0 +1,2 @@
+-r requirements-research.txt
+PyMuPDF>=1.26,<2

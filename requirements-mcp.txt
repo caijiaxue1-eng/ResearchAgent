@@ -1,0 +1,6 @@
+-r requirements.txt
+arxiv-mcp-server==0.8.2
+mcp>=1.27,<2
+anyio>=4,<5
+jsonschema>=4.22,<5
+referencing>=0.31,<1
