@@ -37,6 +37,16 @@ class StructureTests(unittest.TestCase):
         self.assertEqual((results['source'], results['page_number']), ('bookmark', 2))
         self.assertEqual(result[0]['neighbors'][-1]['page_number'], 1)
 
+    def test_repeated_search_reuses_ranking_without_sharing_result_mutations(self):
+        inputs = ('P1', 'cross-subject unseen driver', 'results', 1)
+        original = self.ledger.find_chunks(*inputs)
+        expected = self.ledger.find_chunks(*inputs)
+        original[0]['neighbors'].clear()
+        self.assertEqual(self.ledger.find_chunks(*inputs), expected)
+        self.assertEqual(self.ledger._rank_chunks.cache_info().hits, 2)
+        self.ledger.find_chunks(*inputs[:-1], 2)
+        self.assertEqual(self.ledger._rank_chunks.cache_info().misses, 2)
+
     def test_comparison_retains_separate_rankings_and_scope(self):
         args = {'paper_id': 'P1', 'queries': [
             {'condition': 'within', 'query': 'same driver within-subject'},

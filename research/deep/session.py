@@ -20,7 +20,7 @@ from memory.models import (EpisodicPayload, MemoryDraft, MemorySource, Procedura
                            StablePaperID, evidence_digest)
 from research.checkpoint import ResearchPaused
 from research.memory_extractor import _SENSITIVE, _serialized, _task_hint, _tool_names
-from research.report import publish_run, research_claim_sections
+from research.report import publish_run
 from retrieval.config import build_retriever
 from skill_system.manager import SkillManager
 from subagents.budget import GlobalBudgetExceeded
@@ -34,6 +34,7 @@ from .figures import VisionReader, figure_mermaid
 from .workspace import WorkspaceInput
 from .progress import turn_policy
 from .ledger import DeepLedger, ResourceBudget, build_registry
+from .publication import render_report
 
 
 INSTRUCTIONS = (
@@ -60,10 +61,6 @@ INSTRUCTIONS = (
 
 def _json(data):
     return json.dumps(data, ensure_ascii=False, indent=2) + '\n'
-
-
-def _plain(text):
-    return re.sub(r'[\r\n]+', ' ', text).translate(str.maketrans({'<': '‹', '>': '›', '[': '［', ']': '］'}))
 
 
 def _fulltext_drafts(ledger, cited, run_id, dataset):
@@ -126,89 +123,6 @@ def _workflow_drafts(ledger, refs, run_id, dataset, task, manager, state):
                               dataset=dataset, source_run_id=run_id, source_type='tool_observation',
                               stable_source_id=f'search:{index}', evidence_hash=evidence_digest(_serialized(event)),
                               provider=event['source'], verification='observed_search')])
-
-
-def _report(ledger, prepared, reviews, minimum, dataset, *, require_review=False, detailed=False):
-    title, candidates, limitations = prepared
-    limitations = list(limitations)
-    decisions = {item['claim_id']: item['verdict'] for item in reviews}
-    accepted, audited = [], []
-    for claim in candidates:
-        verdict = decisions.get(claim['claim_id'])
-        published = verdict == 'supported' or (
-            verdict is None and (claim['claim_type'] == 'proposal' or not require_review))
-        audited.append(claim | {'published': published, 'review_verdict': verdict or 'not_run'})
-        if published:
-            accepted.append(claim)
-        else:
-            review_status = f'经语义审查标为 {verdict}' if verdict else '缺少语义审查结论'
-            limitations.append(f"{claim['claim_id']} {review_status}，已从正文移除。")
-    factual = [item for item in accepted if item['claim_type'] != 'proposal']
-    cited = list(dict.fromkeys(eid for item in accepted for eid in item['evidence_ids']))
-    papers = list(dict.fromkeys(ledger.evidence[eid]['paper_id'] for eid in cited))
-    factual_papers = {ledger.papers[ledger.evidence[eid]['paper_id']].work_id
-                      for item in factual for eid in item['evidence_ids']}
-    status = 'completed' if len(factual_papers) >= minimum else 'insufficient_evidence'
-    lines = ['# ' + _plain(title), '', '> 状态 ' + status]
-    if dataset == 'fixture':
-        lines += ['> 离线合成样本，仅用于流程验收。']
-    lines += ['> 引用标识与原文位置已检查。语义审查状态见 claims.json 和 claim_reviews.json。']
-    if status != 'completed':
-        limitations.append(f'具有当前任务证据的研究实际覆盖 {len(factual_papers)} 篇，要求至少 {minimum} 篇。')
-    lines += ['', '## 检索与文档范围', '', f'外部学术检索 {ledger.budget.used["search_requests"]} 次，'
-              f'本任务打开或复用 {len(ledger.refs)} 份 PDF。全部检索式和来源记录于 evidence.json。']
-    if detailed and len(papers) > 1:
-        lines += ['', '## 代表文献与证据范围', '', '| 编号 | 论文 | 正文引用的原文位置 |', '| --- | --- | --- |']
-        for ref in papers:
-            spans = [ledger.evidence[eid] for eid in cited if ledger.evidence[eid]['paper_id'] == ref]
-            pages = sorted({span['page_number'] for span in spans if span['page_number'] is not None})
-            locations = ['PDF 第 ' + '、'.join(map(str, pages)) + ' 页'] if pages else []
-            if any(span['evidence_type'] == 'abstract' for span in spans):
-                locations.append('摘要')
-            paper_title = _plain(ledger.papers[ref].title).replace('|', '｜')
-            lines.append(f"| {ref} | {paper_title} | {'及'.join(locations)} |")
-    for name, topics in research_claim_sections(accepted):
-        if not detailed and name == '综合分析':
-            name = '推断'
-        lines += ['', '## ' + name, '']
-        for topic, group in topics.items():
-            if topic:
-                lines += ['### ' + _plain(topic), '']
-            for item in group:
-                refs = ' '.join(f"[{ledger.evidence[eid]['paper_id']}][{eid}]" for eid in item['evidence_ids'])
-                lines.append('- ' + _plain(item['statement']) + (' ' + refs if refs else ''))
-            if topic:
-                lines.append('')
-        if lines[-1] == '':
-            lines.pop()
-    if limitations:
-        lines += ['', '## 局限与待核实事项', '', *('- ' + _plain(note) for note in limitations)]
-    if cited:
-        lines += ['', '## Evidence Sources', '']
-        for eid in cited:
-            item = ledger.evidence[eid]
-            location = (f"PDF 第 {item['page_number']} 页 · {item['section'] or '未识别章节'}"
-                        if item['page_number'] else '摘要')
-            if item['evidence_type'] == 'table':
-                source = item['table_source']
-                location = (f"PDF 第 {item['page_number']} 页 · 本页表格 {source['table_number']} · "
-                            f"第 {source['row']} 行第 {source['column']} 列")
-            if item['evidence_type'] == 'figure':
-                source = item['figure_source']
-                label = _plain(source['observation']['figure_label'] or source['target_label'] or '未编号图')
-                position = '图像裁区' if source['scope'] == 'crop' else '原页截图'
-                location = f"PDF 第 {item['page_number']} 页 · {label} · 视觉解读 · [{position}](figure-{eid}.png)"
-                if figure_mermaid(source['observation']):
-                    location += f' · [架构图 Mermaid 源文件](figure-{eid}.mmd)'
-            lines.append(f"- [{eid}] {item['paper_id']} · {location} · {_plain(item['quote'])}")
-        lines += ['', '## References', '']
-        for ref in papers:
-            p = ledger.papers[ref]
-            venue = p.venue or ', '.join(p.sources)
-            authors = ', '.join(p.authors[:8])
-            lines.append(f'- [{ref}] {_plain(p.title)} · {_plain(authors)} · {_plain(p.published[:10])} · '
-                         f'{_plain(venue)} · {p.landing_url or p.version_id}')
-    return '\n'.join(lines) + '\n', status, cited, papers, audited
 
 
 def run_deep(model, providers, downloader, *, settings, store=None, saved=None, trace=False,
@@ -539,7 +453,7 @@ def run_deep(model, providers, downloader, *, settings, store=None, saved=None, 
         ]
     else:
         published_reviews = reviews
-    report, status, cited, refs, audited = _report(ledger, prepared, published_reviews, minimum, dataset,
+    report, status, cited, refs, audited = render_report(ledger, prepared, published_reviews, minimum, dataset,
                                                   require_review=require_review, detailed=detailed)
     evidence = {'task': task, 'status': status, **ledger.manifest(), 'cited_ids': refs, 'cited_evidence_ids': cited}
     if workspace_context:

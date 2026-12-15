@@ -152,6 +152,16 @@ class DocumentTests(unittest.TestCase):
             self.assertFalse(client.call_args.kwargs['trust_env'])
         self.assertEqual(requests, [paper.pdf_url, blocked.pdf_url])
 
+    def test_pdf_downloader_uses_configured_ca_with_explicit_proxy(self):
+        with patch.dict('os.environ', {'SSL_CERT_FILE': 'custom-ca.pem', 'SSL_CERT_DIR': ''}), (
+                patch('research.deep.documents.ssl.create_default_context')) as context, (
+                patch('research.deep.documents.httpx.Client')) as client:
+            with open_pdf_downloader('http://127.0.0.1:7890'):
+                pass
+        context.assert_called_once_with(cafile='custom-ca.pem', capath=None)
+        self.assertIs(client.call_args.kwargs['verify'], context.return_value)
+        self.assertFalse(client.call_args.kwargs['trust_env'])
+
     def test_direct_pdf_reports_local_dns_failure(self):
         paper = DemoProvider('arxiv').get_paper('fixture:demo')
         with patch('research.deep.documents.socket.getaddrinfo', side_effect=socket.gaierror):

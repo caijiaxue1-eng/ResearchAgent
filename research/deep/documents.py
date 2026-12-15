@@ -1,8 +1,10 @@
 """Acquire text-layer papers, cache verified PDF bytes, and retrieve exact spans."""
 import ipaddress
 import json
+import os
 import re
 import socket
+import ssl
 import sqlite3
 import subprocess
 import sys
@@ -136,7 +138,9 @@ def open_pdf_downloader(proxy_url=None):
                 raise ValueError('Expected a proxy endpoint URL')
         except (ValueError, httpx.InvalidURL):
             raise ValueError('Set RESEARCH_PDF_PROXY to a valid HTTP, HTTPS, or SOCKS5 proxy URL.') from None
-    with httpx.Client(timeout=httpx.Timeout(60, connect=15), proxy=proxy,
+    cafile, capath = os.getenv('SSL_CERT_FILE'), os.getenv('SSL_CERT_DIR')
+    verify = ssl.create_default_context(cafile=cafile or None, capath=capath or None) if cafile or capath else True
+    with httpx.Client(timeout=httpx.Timeout(60, connect=15), proxy=proxy, verify=verify,
                       trust_env=False, follow_redirects=False) as http:
         # An explicit proxy handles DNS for every hop. Each destination still requires an approved HTTPS origin.
         yield PDFDownloader(http, resolver=None if proxy else socket.getaddrinfo)

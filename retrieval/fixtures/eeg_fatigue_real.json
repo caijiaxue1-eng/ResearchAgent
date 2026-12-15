@@ -1,0 +1,34 @@
+{
+  "name": "EEG driving fatigue evidence retrieval",
+  "papers": [
+    {
+      "arxiv_id": "2602.14071v3",
+      "title": "Bidirectional Temporal Dynamics Modeling for EEG-based Driving Fatigue Recognition",
+      "sha256": "a7b4d9be8419e7fe1f52f7c0baffffb363555252aded6d89ffa75c34f2666c56"
+    },
+    {
+      "arxiv_id": "2511.22030v1",
+      "title": "Calibration-Free EEG-based Driver Drowsiness Detection with Online Test-Time Adaptation",
+      "sha256": "58c596288bd11dbaec795552cc551142b9cb563c1afdc1c34f6856afb2133e2c"
+    },
+    {
+      "arxiv_id": "2408.16145v2",
+      "title": "DrowzEE-G-Mamba: Leveraging EEG and State Space Models for Driver Drowsiness Detection",
+      "sha256": "22731eb9d385f41da6c75c7d363def217f3acaa786d91737bed85f4d4442d62c"
+    }
+  ],
+  "queries": [
+    {"id": "Q01", "paper": "2602.14071v3", "language": "zh", "text": "对同一驾驶员和未见驾驶员分别做验证时，训练、验证和测试是怎么划分的？", "targets": [{"page": 5, "anchors": ["60%/20%/20%", "mutually exclusive"]}, {"page": 5, "anchors": ["approximately 60% training subjects"]}]},
+    {"id": "Q02", "paper": "2602.14071v3", "language": "zh", "text": "DeltaGateNet 在 SEED-VIG 上的被试内和跨被试准确率各是多少？请定位到结果表。", "targets": [{"page": 7, "anchors": ["DeltaGateNet (Ours)", "81.89±0.66"]}, {"page": 8, "anchors": ["DeltaGateNet (Ours)", "55.55±3.96"]}]},
+    {"id": "Q03", "paper": "2602.14071v3", "language": "en", "text": "How does the model represent rising and falling EEG oscillations before temporal feature extraction?", "targets": [{"page": 3, "anchors": ["oscillatory rise and decay"]}]},
+    {"id": "Q04", "paper": "2602.14071v3", "language": "en", "text": "Which components were removed when measuring drops in SEED-VIG cross-subject accuracy?", "targets": [{"page": 7, "anchors": ["43.37", "45.83"]}]},
+    {"id": "Q05", "paper": "2511.22030v1", "language": "zh", "text": "测试时如何留出一名新驾驶员，源模型使用哪些人的脑电数据预训练？", "targets": [{"page": 6, "anchors": ["target subject", "pretraining"]}]},
+    {"id": "Q06", "paper": "2511.22030v1", "language": "zh", "text": "记忆库如何淘汰不可靠和过时的流式脑电片段？", "targets": [{"page": 5, "anchors": ["negative energy score", "outdated samples"]}]},
+    {"id": "Q07", "paper": "2511.22030v1", "language": "en", "text": "What average F1-scores do Tent and CoTTA achieve in the online adaptation comparison?", "targets": [{"page": 7, "anchors": ["6.46", "10.47", "CoTTA"]}]},
+    {"id": "Q08", "paper": "2511.22030v1", "language": "en", "text": "Which part of batch normalization is adapted while source normalization statistics are retained?", "targets": [{"page": 8, "anchors": ["learnable parameters", "source normalization statistics"]}]},
+    {"id": "Q09", "paper": "2408.16145v2", "language": "zh", "text": "清醒与困倦的标签如何用眼睑闭合比例划分，阈值是多少？", "targets": [{"page": 5, "anchors": ["threshold of 0.5", "binary classification"]}]},
+    {"id": "Q10", "paper": "2408.16145v2", "language": "zh", "text": "原始脑电经过哪些滤波、降采样和切窗步骤？", "targets": [{"page": 5, "anchors": ["1-75 Hz", "200 Hz", "one-second epochs"]}]},
+    {"id": "Q11", "paper": "2408.16145v2", "language": "en", "text": "What accuracy and confidence intervals are reported for DrowzEE-G-Mamba and EEGNet on SEED-VIG?", "targets": [{"page": 6, "anchors": ["83.24±0.24", "80.74±0.75"]}]},
+    {"id": "Q12", "paper": "2408.16145v2", "language": "en", "text": "How does the architecture combine local EEG features with long-range context from a second branch?", "targets": [{"page": 4, "anchors": ["long-range dependencies", "both branches"]}]}
+  ]
+}

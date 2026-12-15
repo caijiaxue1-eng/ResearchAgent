@@ -48,6 +48,10 @@ python -m research.deep.workbench
 
 BGE 权重准备、读图测试和 CLI 示例见 [进阶用法](docs/usage.md)。
 
+## DeepSeek Harness 运行
+
+使用 DeepSeek 官方 Harness 的命令行入口运行论文检索、证据报告和连续追问。可先运行 `python -m tests.dsh_replay` 验证官方运行时与论文工具的联动。 [启动、架构与开源项目对照](docs/deepseek-harness.md)
+
 ## 演示场景
 
 | 想验证什么 | 怎么操作 | 在工作台看什么 |
@@ -91,7 +95,7 @@ python main.py --offline-test
 python -m retrieval.evaluate --top-k 3 --workflow
 ```
 
-本版通过 **166 项离线回归测试**。离线工作流对同一篇合成 PDF 运行两个任务，复现了证据引用和缓存复用。
+本版通过 **170 项离线回归测试**。离线工作流对同一篇合成 PDF 运行两个任务，复现了证据引用和缓存复用。
 
 | 任务 | 全文引用 | 读取长期记忆 | PDF 下载次数 |
 | --- | --- | ---: | ---: |

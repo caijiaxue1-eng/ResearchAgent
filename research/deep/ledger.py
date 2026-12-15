@@ -2,6 +2,8 @@
 import json
 import re
 from collections import Counter
+from copy import deepcopy
+from functools import lru_cache
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
@@ -128,6 +130,7 @@ class DeepLedger:
         self.provenance = saved.get('provenance', [])
         self.indices = {}
         self.retriever = retriever or Retriever()
+        self._rank_chunks = lru_cache(maxsize=64)(self._rank_chunks)
         self.tables_enabled = tables_enabled
         self.structured_retrieval = structured_retrieval
         self.figures_enabled = figures_enabled
@@ -373,13 +376,15 @@ class DeepLedger:
 
     def find_chunks(self, ref, query, section, top_k):
         section = section.strip().casefold() if section else None
+        # A pinned document is immutable for this run. Copy ranked hits before exposing them.
+        return [deepcopy(hit) | {'paper_id': ref} for hit in self._rank_chunks(ref, query, section, top_k)]
+
+    def _rank_chunks(self, ref, query, section, top_k):
         if self.structured_retrieval:
             self._structure(ref)
-            hits = search_chunks(self._chunks(ref), query, section, top_k, retriever=self.retriever, paper_id=ref)
-        else:
-            hits = retrieve(self._chunks(ref), query, HEADINGS.get(section, section), top_k,
-                            retriever=self.retriever, paper_id=ref)
-        return [item | {'paper_id': ref} for item in hits]
+            return search_chunks(self._chunks(ref), query, section, top_k, retriever=self.retriever, paper_id=ref)
+        return retrieve(self._chunks(ref), query, HEADINGS.get(section, section), top_k,
+                        retriever=self.retriever, paper_id=ref)
 
     def read_chunk(self, ref, chunk_id):
         self.budget.use('chunk_reads')
