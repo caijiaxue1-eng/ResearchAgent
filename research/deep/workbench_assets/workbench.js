@@ -1042,14 +1042,19 @@ async function refreshModel() {
   const rows = model.replay
     ? [['运行方式', '离线回放（不调用模型 API）']]
     : [['文本模型', model.model || '未设置'], ['接口地址', model.api_host], ['API 密钥', model.key_set ? '已设置' : '未设置'],
-      ['报告输出格式', model.report_format], ['超时 / 重试', `${model.timeout_seconds} 秒 / ${model.max_retries} 次`],
+      ['报告输出格式', model.report_format],
+      ['超时 / 重试', model.engine ? '由 Harness 模型路由管理' : `${model.timeout_seconds} 秒 / ${model.max_retries} 次`],
       ['视觉模型', model.vision_model || '未设置（读图不可用）'], ['PDF 代理', model.pdf_proxy ? '已设置' : '未设置'],
       ['.env 文件', model.env_file ? '已找到' : '未找到']];
+  if (model.engine) rows.unshift(['运行框架', model.engine]);
   $('model-summary').replaceChildren(...rows.flatMap(([label, value]) => [h('dt', {}, label), h('dd', {}, value)]));
   const warning = $('model-warning');
   warning.hidden = model.replay || model.configured;
   if (!warning.hidden) {
-    warning.replaceChildren('尚未配置文本模型：在项目的 .env 中填写 OPENAI_API_KEY 和 OPENAI_MODEL，然后重启工作台。 ',
+    const hint = model.engine
+      ? '在 .env 中设置 DEEPSEEK_API_KEY，或填写 OPENAI_API_KEY、OPENAI_MODEL 和 OPENAI_BASE_URL。 '
+      : '在 .env 中填写 OPENAI_API_KEY 和 OPENAI_MODEL，然后重启工作台。 ';
+    warning.replaceChildren('尚未配置文本模型。' + hint,
       h('button', {type: 'button', class: 'link-button', onclick: openModelSettings}, '查看模型设置'));
   }
 }

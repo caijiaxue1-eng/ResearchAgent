@@ -197,7 +197,7 @@ class ResearchWorkspace:
                         found = store.execute('SELECT snapshot FROM checkpoint WHERE id = 1').fetchone()
                     snapshot = json.loads(found[0]) if found else {}
                     for candidate in ((snapshot.get('answer_repair') or {}).get('report_id'), snapshot.get('report_id')):
-                        if (isinstance(candidate, str) and REPORT_ID.fullmatch(candidate)
+                        if (not snapshot.get('memory_pending') and isinstance(candidate, str) and REPORT_ID.fullmatch(candidate)
                                 and (reports_root / candidate / 'report.md').is_file()):
                             report = candidate
                             break

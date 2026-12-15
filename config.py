@@ -45,12 +45,20 @@ def build_model():
     return OpenAIAdapter(OpenAI(**kwargs), settings['OPENAI_MODEL'], extra, report_format=report_format)
 
 
-def build_vision_model(text_model):
+def build_vision_model(text_model=None):
     name = os.getenv('RESEARCH_VISION_MODEL', '').strip()
     if not name:
         raise ValueError('Set RESEARCH_VISION_MODEL to an image-capable Chat Completions model in .env')
     overrides = {key: value for key, env in (('api_key', 'RESEARCH_VISION_API_KEY'),
                                             ('base_url', 'RESEARCH_VISION_BASE_URL'))
                  if (value := os.getenv(env, '').strip())}
-    client = text_model.client.with_options(**overrides) if overrides else text_model.client
+    if text_model is not None:
+        client = text_model.client.with_options(**overrides) if overrides else text_model.client
+    else:
+        from openai import OpenAI
+
+        key = overrides.get('api_key') or os.getenv('OPENAI_API_KEY')
+        if not key:
+            raise ValueError('Set RESEARCH_VISION_API_KEY or OPENAI_API_KEY for the image-capable model.')
+        client = OpenAI(api_key=key, base_url=overrides.get('base_url') or os.getenv('OPENAI_BASE_URL'), timeout=60)
     return OpenAIAdapter(client, name)

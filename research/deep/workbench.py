@@ -39,8 +39,11 @@ TOOL_STAGES = {
     'read_paper_table': 'read', 'register_table_evidence': 'read',
     'search_comparison_evidence': 'read', 'read_adjacent_chunks': 'read', 'search_paper_visuals': 'read',
     'read_paper_figure': 'read', 'register_figure_evidence': 'read', 'inspect_figure_evidence': 'review',
+    'submit_papers': 'search', 'submit_draft': 'read', 'get_claims': 'review', 'submit_reviews': 'review',
 }
 VISIBLE_TOOLS = set(TOOL_STAGES) | {'read_paper', 'read_paper_chunk', 'read_evidence', 'search_memory', 'delegate_task'}
+HARNESS_LIMITS = {'max_search_requests': 'search_requests', 'max_metadata_requests': 'metadata_requests',
+                  'max_pdfs': 'pdf_downloads'}
 BUDGET_OPTIONS = {'max_search_requests': '--max-search-requests',
                   'max_metadata_requests': '--max-metadata-requests', 'max_pdfs': '--max-pdfs'}
 STATIC = {
@@ -52,7 +55,7 @@ PAGE_CSP = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inl
             "img-src 'self'; frame-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
 # A served PDF is opened by the browser's own viewer, which a restrictive document CSP can break.
 PDF_CSP = "frame-ancestors 'self'"
-MODEL_KEYS = ('OPENAI_API_KEY', 'OPENAI_BASE_URL', 'OPENAI_MODEL', 'OPENAI_TIMEOUT_SECONDS', 'OPENAI_MAX_RETRIES',
+MODEL_KEYS = ('DEEPSEEK_API_KEY', 'OPENAI_API_KEY', 'OPENAI_BASE_URL', 'OPENAI_MODEL', 'OPENAI_TIMEOUT_SECONDS', 'OPENAI_MAX_RETRIES',
               'OPENAI_REPORT_FORMAT', 'RESEARCH_VISION_MODEL', 'RESEARCH_VISION_BASE_URL', 'RESEARCH_PDF_PROXY')
 FAILURE_PREFIXES = ('Deep research failed:', 'Research failed:')
 HTTP_HINTS = {
@@ -187,7 +190,8 @@ def model_summary():
 
 
 class Workbench:
-    def __init__(self, root):
+    def __init__(self, root, *, engine='legacy'):
+        self.engine = engine
         self.root = Path(root).resolve()
         self.reports_root = self.root / 'reports'
         self.sessions_root = self.root / 'workbench-sessions'
@@ -281,6 +285,14 @@ class Workbench:
         return self._job | {'reached': self._job['reached'].copy()}
 
     def _command(self, identity, task, retrieval, memory, limits, *, tables=False, figures=False, workspace_input=None):
+        if self.engine == 'harness':
+            settings = {'workspace_root': str(self.root), 'workspace_input': str(workspace_input),
+                        'task': task, 'mode': retrieval, 'tables': tables, 'figures': figures, 'memory': memory,
+                        'limits': {HARNESS_LIMITS[name]: value for name, value in limits.items()}}
+            path = self.sessions_root / f'{identity}.harness-input.json'
+            path.write_text(json.dumps(settings, ensure_ascii=False), encoding='utf-8')
+            return [sys.executable, '-m', 'research.deep.dsh_workflow',
+                    '--checkpoint', str(self.sessions_root / f'{identity}.sqlite'), '--settings', str(path)]
         command = [sys.executable, str(PROJECT / 'main.py'), '--json-progress', '--enable-claim-review',
                    '--output', str(self.reports_root), '--document-root', str(self.root / 'documents'),
                    '--session', str(self.sessions_root / f'{identity}.sqlite')]
@@ -300,6 +312,8 @@ class Workbench:
         return [*command, '--', task]
 
     def _resume_command(self, checkpoint):
+        if (self._checkpoint(checkpoint.stem) or {}).get('engine') == 'deepseek-harness':
+            return [sys.executable, '-m', 'research.deep.dsh_workflow', '--checkpoint', str(checkpoint)]
         return [sys.executable, str(PROJECT / 'main.py'), '--resume', str(checkpoint), '--json-progress']
 
     def _checkpoint(self, job_id):
@@ -570,7 +584,12 @@ class Workbench:
     replay = False
 
     def model_info(self):
-        return model_summary() | {'replay': self.replay}
+        info = model_summary() | {'replay': self.replay}
+        if self.engine == 'harness':
+            info.update(engine='DeepSeek Harness', report_format='工具结构化提交')
+            if _env_values()['DEEPSEEK_API_KEY']:
+                info.update(configured=True, key_set=True, model='deepseek-flash', api_host='api.deepseek.com')
+        return info
 
     def probe_model(self):
         if not self._probe_lock.acquire(blocking=False):
@@ -578,7 +597,9 @@ class Workbench:
         try:
             env = os.environ | {'PYTHONIOENCODING': 'utf-8'}
             try:
-                completed = subprocess.run([sys.executable, str(PROJECT / 'main.py'), '--probe-model'], cwd=PROJECT,
+                command = ([sys.executable, '-m', 'research.deep.dsh_workflow', '--probe']
+                           if self.engine == 'harness' else [sys.executable, str(PROJECT / 'main.py'), '--probe-model'])
+                completed = subprocess.run(command, cwd=PROJECT,
                                            env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True,
                                            encoding='utf-8', errors='replace', timeout=180)
             except subprocess.TimeoutExpired:
@@ -888,8 +909,9 @@ def main():
     parser.add_argument('--port', type=int, default=8767)
     parser.add_argument('--data-root', type=Path, default=Path('workspace'))
     parser.add_argument('--open-browser', action='store_true', help='Open the local workbench in the default browser')
+    parser.add_argument('--engine', choices=('harness', 'legacy'), default='harness')
     args = parser.parse_args()
-    serve_workbench(Workbench(args.data_root), args.port, open_browser=args.open_browser)
+    serve_workbench(Workbench(args.data_root, engine=args.engine), args.port, open_browser=args.open_browser)
 
 
 if __name__ == '__main__':

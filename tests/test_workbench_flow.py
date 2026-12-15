@@ -13,6 +13,7 @@ from urllib.parse import quote
 from urllib.request import ProxyHandler, Request, build_opener
 
 from models.openai_adapter import ModelAPIError, OpenAIAdapter, sanitize_error_text
+from research.checkpoint import CheckpointStore
 from research.deep.claims import review_claims
 from research.deep.ledger import DeepLedger, ResourceBudget
 from research.deep.workbench import _failure_hint, make_server
@@ -215,6 +216,26 @@ class ReplayWorkbenchTests(unittest.TestCase):
         turn = self.app.workspace.turn('a' * 32)
         self.assertEqual(turn['status'], 'interrupted')
         self.assertIn('断点', turn['error'])
+
+    def test_native_report_with_pending_memory_commit_remains_resumable(self):
+        first = self.upload(0)
+        inputs, imported = self.app.workspace.prepare('核对论文', [first['id']], True, None, self.app.reports_root)
+        job = 'f' * 32
+        report_id = f'session-{job}'
+        self.app.workspace.start_turn(job, inputs, '核对论文', imported)
+        store = CheckpointStore(self.app.sessions_root / f'{job}.sqlite')
+        snapshot = {'mode': 'deep', 'engine': 'deepseek-harness', 'report_id': report_id, 'memory_pending': True}
+        store.create(snapshot)
+        folder = self.app.reports_root / report_id
+        folder.mkdir(parents=True)
+        (folder / 'report.md').write_text('# 论文报告', encoding='utf-8')
+        self.app.workspace.recover_interrupted(self.app.sessions_root, self.app.reports_root)
+        self.assertEqual(self.app.workspace.turn(job)['status'], 'interrupted')
+        self.app.workspace.restart_turn(job)
+        snapshot.pop('memory_pending')
+        store.save(snapshot)
+        self.app.workspace.recover_interrupted(self.app.sessions_root, self.app.reports_root)
+        self.assertEqual(self.app.workspace.turn(job)['report_id'], report_id)
 
     def test_duplicate_upload_is_flagged_and_model_info_hides_the_key(self):
         first = self.upload(0)

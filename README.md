@@ -12,7 +12,7 @@
 
 ## 快速开始
 
-建议使用 **Python 3.11**。在项目根目录安装依赖，启动离线回放。首次安装依赖需要联网。
+建议使用 **Python 3.11**。在项目根目录安装依赖，启动原有的离线工作台。首次安装依赖需要联网。
 
 ```bash
 python -m pip install -r requirements-research.txt
@@ -21,9 +21,9 @@ python -m research.deep.workbench_demo --preload --port 8768
 
 打开 [离线工作台](http://127.0.0.1:8768)。左侧已预载两篇合成论文，勾选后即可体验比较、追问和逐页引用。离线回放使用固定的模型回复，无需 API 密钥。Windows 安装依赖后也可以双击 [start_demo.bat](start_demo.bat)。
 
-### 启动真实调研
+### 启动 DeepSeek Harness 工作台
 
-将 [.env.example](.env.example) 复制为项目根目录的 `.env`，填写模型地址、模型名称和 API 密钥。模型服务需要兼容 Chat Completions 并支持工具调用。
+安装 Node.js 22.19+ 或 24。将 [.env.example](.env.example) 复制为项目根目录的 `.env`，填写官方 `DEEPSEEK_API_KEY`，或配置兼容 Chat Completions 且支持工具调用的模型。
 
 ```dotenv
 OPENAI_BASE_URL=https://your-model-provider.example/v1
@@ -35,7 +35,7 @@ OPENAI_API_KEY=your-private-api-key
 python -m research.deep.workbench
 ```
 
-打开 [研究工作台](http://127.0.0.1:8767)，在「模型设置」中测试连接。可以通过本地 arXiv MCP 查论文，也可以导入带文字层的 PDF 后选择「只用勾选的论文」。真实调研会把任务输入和相关论文摘录发送给配置的模型服务。Windows 可双击 [start_workbench.bat](start_workbench.bat)。 [Windows 安装与排错](docs/windows.md)
+打开 [研究工作台](http://127.0.0.1:8767)，在「模型设置」中测试连接。Searcher、Reader 和 Reviewer 使用独立的 Harness 会话。可通过 arXiv MCP 查论文，也可导入带文字层的 PDF 后选择「只用勾选的论文」。真实调研会把任务输入和相关论文摘录发送给配置的模型服务。Windows 可双击 [start_workbench.bat](start_workbench.bat)。 [Windows 安装与排错](docs/windows.md)
 
 ### 可选能力
 
@@ -50,7 +50,7 @@ BGE 权重准备、读图测试和 CLI 示例见 [进阶用法](docs/usage.md)�
 
 ## DeepSeek Harness 运行
 
-使用 DeepSeek 官方 Harness 的命令行入口运行论文检索、证据报告和连续追问。可先运行 `python -m tests.dsh_replay` 验证官方运行时与论文工具的联动。 [启动、架构与开源项目对照](docs/deepseek-harness.md)
+运行 `python -m tests.dsh_workbench_replay` 可离线验证导入、独立审查、断点续跑、连续追问和逐页引用。原 Python 工作台可用 `--engine legacy` 启动。 [启动、架构与开源项目对照](docs/deepseek-harness.md)
 
 ## 演示场景
 
@@ -95,7 +95,7 @@ python main.py --offline-test
 python -m retrieval.evaluate --top-k 3 --workflow
 ```
 
-本版通过 **170 项离线回归测试**。离线工作流对同一篇合成 PDF 运行两个任务，复现了证据引用和缓存复用。
+本版通过 **172 项离线回归测试**。离线工作流对同一篇合成 PDF 运行两个任务，复现了证据引用和缓存复用。
 
 | 任务 | 全文引用 | 读取长期记忆 | PDF 下载次数 |
 | --- | --- | ---: | ---: |
